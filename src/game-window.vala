@@ -116,14 +116,14 @@ private class GameWindow : Adw.ApplicationWindow
         bind_property ("theme", history_button1_label, "theme", GLib.BindingFlags.SYNC_CREATE);
         bind_property ("theme", history_button2_label, "theme", GLib.BindingFlags.SYNC_CREATE);
 
+        var settings = new GLib.Settings (APP_ID);
         /* remember window state */
-        var settings = new GLib.Settings.with_path ("org.gnome.Reversi.Lib", "/org/gnome/iagno/");
         settings.bind ("window-width", this, "default-width", SettingsBindFlags.DEFAULT);
         settings.bind ("window-height", this, "default-height", SettingsBindFlags.DEFAULT);
         settings.bind ("window-is-maximized", this, "maximized", SettingsBindFlags.DEFAULT);
+        settings.reset ("automatic-night-mode"); // to be removed in future versions
 
-        var settings_app = new GLib.Settings ("org.gnome.Reversi");
-        settings_app.bind ("type", games_box, "active-name", SettingsBindFlags.DEFAULT);
+        settings.bind ("type", games_box, "active-name", SettingsBindFlags.DEFAULT);
 
         /* start or not */
         if (start_now)
@@ -162,8 +162,6 @@ private class GameWindow : Adw.ApplicationWindow
         {
             GLib.Menu section = new GLib.Menu ();
 
-            append_or_not_night_mode_entry (ref section);
-
             /* Translators: usual menu entry of the hamburger menu (with a mnemonic that appears pressing Alt) */
             section.append (_("_Keyboard Shortcuts"), "base.show-shortcuts");
 
@@ -176,26 +174,6 @@ private class GameWindow : Adw.ApplicationWindow
         }
 
         info_button.set_menu_model ((MenuModel) menu);
-    }
-
-    private void append_or_not_night_mode_entry (ref GLib.Menu section)
-    {
-        var style_manager = Adw.StyleManager.get_default ();
-
-        if (style_manager.high_contrast)
-            return;
-
-        if (style_manager.dark)
-            /* Translators: there are three related actions: "use", "reuse" and "pause"; displayed in the hamburger menu at night */
-            section.append (_("Pause night mode"), "app.set-use-night-mode(false)");
-
-        else if (style_manager.color_scheme != Adw.ColorScheme.PREFER_DARK)
-            /* Translators: there are three related actions: "use", "reuse" and "pause"; displayed in the hamburger menu at night */
-            section.append (_("Reuse night mode"), "app.set-use-night-mode(true)");
-
-        else
-            /* Translators: there are three related actions: "use", "reuse" and "pause"; displayed in the hamburger menu at night */
-            section.append (_("Use night mode"), "app.set-use-night-mode(true)");
     }
 
     /*\

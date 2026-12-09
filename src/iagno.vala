@@ -124,7 +124,6 @@ private class Iagno : Adw.Application
         { "game-type", change_game_type, "s" },
         { "change-level", change_level_cb, "s" },
 
-        { "set-use-night-mode", set_use_night_mode, "b" },
         { "help", help },
         { "about", about },
         { "quit", quit }
@@ -210,7 +209,17 @@ private class Iagno : Adw.Application
         base.startup ();
 
         /* Settings */
-        settings = new GLib.Settings ("org.gnome.Reversi");
+        settings = new GLib.Settings (APP_ID);
+
+        var style_manager = Adw.StyleManager.get_default ();
+        settings.bind_with_mapping ("color-scheme",
+                                    style_manager,
+                                    "color-scheme",
+                                    SettingsBindFlags.DEFAULT,
+                                    get_color_scheme_mapping,
+                                    set_color_scheme_mapping,
+                                    null,
+                                    null);
 
         /* Actions */
         add_action_entries (app_actions, this);
@@ -230,6 +239,7 @@ private class Iagno : Adw.Application
             add_action (settings.create_action ("random-start-position"));
         add_action (settings.create_action ("sound"));
         add_action (settings.create_action ("theme"));
+        add_action (settings.create_action ("color-scheme"));
 
         var css_provider = new CssProvider ();
         css_provider.load_from_resource ("/org/gnome/Reversi/ui/style.css");
@@ -295,24 +305,25 @@ private class Iagno : Adw.Application
         view.clear_impossible_to_move_here_warning.connect (clear_impossible_to_move_here_warning);
 
         GLib.Menu level_menu = new GLib.Menu ();
-        GLib.Menu section = new GLib.Menu ();
-        /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose an easy-level computer adversary (with a mnemonic that appears pressing Alt) */
-        level_menu.append (_("_Easy"),   "app.change-level('1')");
+        {
+            GLib.Menu section = new GLib.Menu ();
+            /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose an easy-level computer adversary (with a mnemonic that appears pressing Alt) */
+            level_menu.append (_("_Easy"),   "app.change-level('1')");
 
 
-        /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose a medium-level computer adversary (with a mnemonic that appears pressing Alt) */
-        level_menu.append (_("_Medium"), "app.change-level('2')");
+            /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose a medium-level computer adversary (with a mnemonic that appears pressing Alt) */
+            level_menu.append (_("_Medium"), "app.change-level('2')");
 
 
-        /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose a hard-level computer adversary (with a mnemonic that appears pressing Alt) */
-        level_menu.append (_("_Hard"),   "app.change-level('3')");
-        section.freeze ();
-        level_menu.append_section (null, section);
-
+            /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose a hard-level computer adversary (with a mnemonic that appears pressing Alt) */
+            level_menu.append (_("_Hard"),   "app.change-level('3')");
+            section.freeze ();
+            level_menu.append_section (null, section);
+        }
 
         if (!alternative_start && !random_start && !usual_start)
         {
-            section = new GLib.Menu ();
+            var section = new GLib.Menu ();
             /* Translators: when configuring a new game, in the second menubutton's menu, label of the entry to choose to use randomly an alternative start position (with a mnemonic that appears pressing Alt) */
             section.append (_("_Vary start position"), "app.random-start-position");
             section.freeze ();
@@ -321,25 +332,40 @@ private class Iagno : Adw.Application
         level_menu.freeze ();
 
         GLib.Menu appearance_menu = new GLib.Menu ();
-        section = new GLib.Menu ();
-        /* Translators: hamburger menu "Appearance" submenu entry; a name for the default theme */
-        section.append (_("Default"), "app.theme('default')");
-        foreach (var theme in theme_manager.get_themes ())
-            section.append (theme.name, @"app.theme('$((!) theme.filename)')");
-        section.freeze ();
-        appearance_menu.append_section (null, section);
+        {
+            var section = new GLib.Menu ();
+            /* Translators: hamburger menu "Appearance" submenu entry; a name for the default theme */
+            section.append (_("Default"), "app.theme('default')");
+            foreach (var theme in theme_manager.get_themes ())
+                section.append (theme.name, @"app.theme('$((!) theme.filename)')");
+            section.freeze ();
+            appearance_menu.append_section (null, section);
+        }
+        {
+            var section = new GLib.Menu ();
+            /* Translators: hamburger menu "Appearance" submenu entry, in the "Highlight" section; highlight-playable-tiles togglebutton (with a mnemonic that appears pressing Alt) */
+            section.append (_("Pla_yable tiles"), "app.highlight-playable-tiles");
 
-        section = new GLib.Menu ();
-        /* Translators: hamburger menu "Appearance" submenu entry, in the "Highlight" section; highlight-playable-tiles togglebutton (with a mnemonic that appears pressing Alt) */
-        section.append (_("Pla_yable tiles"), "app.highlight-playable-tiles");
+            /* Translators: hamburger menu "Appearance" submenu entry, in the "Highlight" section; highlight-capturable-tiles togglebutton (with a mnemonic that appears pressing Alt); these are not the playable tiles, but the one that could be captured by a play */
+            section.append (_("_Capturable tiles"), "app.highlight-turnable-tiles");
+            section.freeze ();
 
+            /* Translators: hamburger menu "Appearance" submenu section header; the section lists several game helpers that are done by highlighting tiles on the board: "Capturable tiles" and "Playable tiles"; "Highlights" is probably better understood as a noun than as a verb here */
+            appearance_menu.append_section (_("Highlights"), section);
+        }
+        {
+            var section = new GLib.Menu ();
+            /* Translators: hamburger menu "Appearance" submenu entry, in the "Style" section */
+            section.append (_("Default"), "app.color-scheme('system')");
+            /* Translators: hamburger menu "Appearance" submenu entry, in the "Style" section */
+            section.append (_("Light"), "app.color-scheme('light')");
+            /* Translators: hamburger menu "Appearance" submenu entry, in the "Style" section */
+            section.append (_("Dark"), "app.color-scheme('dark')");
+            section.freeze ();
 
-        /* Translators: hamburger menu "Appearance" submenu entry, in the "Highlight" section; highlight-capturable-tiles togglebutton (with a mnemonic that appears pressing Alt); these are not the playable tiles, but the one that could be captured by a play */
-        section.append (_("_Capturable tiles"), "app.highlight-turnable-tiles");
-        section.freeze ();
-
-        /* Translators: hamburger menu "Appearance" submenu section header; the section lists several game helpers that are done by highlighting tiles on the board: "Capturable tiles" and "Playable tiles"; "Highlights" is probably better understood as a noun than as a verb here */
-        appearance_menu.append_section (_("Highlights"), section);
+            /* Translators: hamburger menu "Appearance" submenu section header */
+            appearance_menu.append_section (_("Style"), section);
+        }
         appearance_menu.freeze ();
 
         /* window */

@@ -1,5 +1,6 @@
 conf = configuration_data()
 conf.set('app_id', app_id)
+conf.set('app_id_path', app_id.replace('.', '/'))
 conf.set('bindir', bindir)
 
 # Install icon
@@ -16,9 +17,15 @@ install_data(
 )
 
 # Install gschema
+gschema_xml = configure_file(
+    input: 'org.gnome.Reversi.gschema.xml.in',
+    output: app_id + '.gschema.xml',
+    configuration: conf,
+)
+
 install_data(
-    'org.gnome.Reversi.gschema.xml',
-    install_dir: schemadir
+    gschema_xml,
+    install_dir: schemadir,
 )
 
 # Compiling gresource

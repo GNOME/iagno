@@ -80,7 +80,8 @@ executable(meson.project_name(),
         'game-select-label.vala',
         'player.vala',
         'reversi-view.vala',
-        'theme-manager.vala'
+        'theme-manager.vala',
+        'color-scheme.vala',
     ] + resources,
     install: true,
     c_args: [
