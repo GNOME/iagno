@@ -60,6 +60,12 @@ private class ReversiView : Gtk.Widget
 
     private Gdk.Texture noise_texture;
 
+    /* Pre-rendered static board (border, spacing and tiles background) */
+    private Gdk.Texture? board_texture = null;
+    private int board_texture_paving_size = 0;
+    private int board_texture_game_size = 0;
+    private double board_texture_scale = 0.0;
+
     /* The images being showed on each location */
     private int [,] pixmaps;
 
@@ -183,6 +189,7 @@ private class ReversiView : Gtk.Widget
         {
             _theme = value;
             tiles_pattern = null;
+            board_texture = null;
             if (configuration_done)
                 configure_theme ();
             queue_draw ();
@@ -265,8 +272,7 @@ private class ReversiView : Gtk.Widget
             x = board_x - theme.border_width,
             y = board_y - theme.border_width });
 
-        draw_board_background (snapshot);
-        draw_tiles_background (snapshot);
+        draw_board (snapshot);
 
         snapshot.restore ();
 
@@ -288,6 +294,62 @@ private class ReversiView : Gtk.Widget
             draw_playables (snapshot);
         else
             draw_overture_playables (snapshot);
+    }
+
+    private inline void draw_board (Gtk.Snapshot snapshot)
+    {
+        Gtk.Native? native = get_native ();
+        Gdk.Surface? surface = native == null ? null : ((!) native).get_surface ();
+        double scale = surface == null ? 1.0 : ((!) surface).get_scale ();
+
+        if (board_texture == null
+         || board_texture_paving_size != paving_size
+         || board_texture_game_size != game_size
+         || board_texture_scale != scale)
+        {
+            board_texture = render_board_texture (scale);
+            board_texture_paving_size = paving_size;
+            board_texture_game_size = game_size;
+            board_texture_scale = scale;
+        }
+
+        if (board_texture == null)
+        {
+            draw_board_background (snapshot);
+            draw_tiles_background (snapshot);
+            return;
+        }
+
+        snapshot.append_texture ((!) board_texture, Graphene.Rect () {
+            origin = { x: 0, y: 0 },
+            size = { width: board_size, height: board_size }
+        });
+    }
+
+    /* The board background is static, but masking the noise texture on every tile is very
+       expensive with the software (Cairo) renderer, so render it once and reuse the result. */
+    private Gdk.Texture? render_board_texture (double scale)
+    {
+        Gtk.Native? native = get_native ();
+        if (native == null || board_size <= 0)
+            return null;
+        Gsk.Renderer? renderer = ((!) native).get_renderer ();
+        if (renderer == null)
+            return null;
+
+        var board_snapshot = new Gtk.Snapshot ();
+        board_snapshot.scale ((float) scale, (float) scale);
+        draw_board_background (board_snapshot);
+        draw_tiles_background (board_snapshot);
+        Gsk.RenderNode? node = board_snapshot.to_node ();
+        if (node == null)
+            return null;
+
+        float texture_size = (float) Math.ceil (board_size * scale);
+        return ((!) renderer).render_texture ((!) node, Graphene.Rect () {
+            origin = { x: 0, y: 0 },
+            size = { width: texture_size, height: texture_size }
+        });
     }
 
     private inline void draw_board_background (Gtk.Snapshot snapshot)
@@ -472,7 +534,6 @@ private class ReversiView : Gtk.Widget
         {
             int8 _x = (int8) x + ((int8) count * x_step);
             int8 _y = (int8) y + ((int8) count * y_step);
-            queue_draw_idle ();
             highlight_tile (snapshot, _x, _y, highlight_state, /* soft highlight */ true);
         }
     }
@@ -507,12 +568,17 @@ private class ReversiView : Gtk.Widget
             for (uint8 y = 0; y < game_size; y++)
                 add_highlight (snapshot, x, y, intensity);
 
+        // only redraw while the highlight is animating, not once it is steady
         if (decreasing && intensity == 1)
+        {
             init_possible_moves ();
-        else if (!show_playable_tiles)
+            queue_draw_idle ();
+        }
+        else if (!show_playable_tiles || playable_tiles_highlight_state < HIGHLIGHT_MAX)
+        {
             playable_tiles_highlight_state++;
-        else if (playable_tiles_highlight_state < HIGHLIGHT_MAX)
-            playable_tiles_highlight_state++;
+            queue_draw_idle ();
+        }
     }
 
     private inline void add_highlight (Gtk.Snapshot snapshot, uint8 x, uint8 y, uint8 intensity)
@@ -520,7 +586,6 @@ private class ReversiView : Gtk.Widget
         if (possible_moves [x, y] == false)
             return;
 
-        queue_draw_idle ();
         highlight_tile (snapshot, x, y, intensity, /* soft highlight */ true);
     }
 
@@ -748,9 +813,13 @@ private class ReversiView : Gtk.Widget
             color);
     }
 
+    private uint queue_draw_idle_id = 0;
     private void queue_draw_idle ()
     {
-        Timeout.add_once(10, () => {
+        if (queue_draw_idle_id != 0)
+            return;
+        queue_draw_idle_id = Timeout.add_once (10, () => {
+            queue_draw_idle_id = 0;
             queue_draw ();
         });
     }
