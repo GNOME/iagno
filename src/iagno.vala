@@ -145,7 +145,7 @@ private class Iagno : Adw.Application
 
     private Iagno ()
     {
-        Object (application_id: APP_ID, flags: ApplicationFlags.FLAGS_NONE);
+        Object (application_id: APP_ID, flags: ApplicationFlags.DEFAULT_FLAGS);
 
         add_main_option_entries (option_entries);
     }
@@ -972,7 +972,7 @@ private class Iagno : Adw.Application
 
     private void help (/* SimpleAction action, Variant? variant */)
     {
-        show_uri (active_window, "help:iagno", Gdk.CURRENT_TIME);
+        new UriLauncher ("help:iagno").launch.begin (active_window, null);
     }
 
     private void about (/* SimpleAction action, Variant? path_variant */)

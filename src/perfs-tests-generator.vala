@@ -29,7 +29,7 @@ private class PerfsTestsGenerator : Application
 
     private PerfsTestsGenerator ()
     {
-        Object (application_id: "org.gnome.Reversi.PerfsTestsGenerator", flags: ApplicationFlags.FLAGS_NONE);
+        Object (application_id: "org.gnome.Reversi.PerfsTestsGenerator", flags: ApplicationFlags.DEFAULT_FLAGS);
     }
 
     protected override int handle_local_options (GLib.VariantDict options)
