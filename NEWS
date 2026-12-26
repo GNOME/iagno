@@ -1,3 +1,26 @@
+51.alpha – December 26, 2026
+=============================
+
+This release brings a few rendering optimizations, which should improve
+the game's performance. Also, the legacy dark theme support was replaced
+with libadwaita's implementation.
+
+Translations updated:
+  Azerbaijani: Ramal Rahimov
+  Basque: Asier Saratsua Garmendia
+  Belarusian: Vasil Pupkin
+  Brazilian Portuguese: Juliano de Souza Camargo
+  Esperanto: Kristjan ESPERANTO
+  Hebrew: Yaron Shahrabani
+  Lithuanian: Aurimas Aurimas Černius
+  Norwegian Bokmål: Kjartan Maraas
+  Norwegian Nynorsk: Roy-Magne Mo
+  Russian: Sergej A.
+  Serbian: acey dot, Марко Костић
+  Swedish: Anders Jonsson
+  Turkish: Sabri Ünal
+  Ukrainian: Yuri Chornoivan
+
 50.0 – March 18, 2026
 =============================
 
